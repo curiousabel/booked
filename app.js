@@ -3,7 +3,7 @@
    Bookings sync through a Google Sheets backend (Apps Script) when
    API_URL is set; otherwise everything stays in localStorage.
    Settings/services always stay local. See README.md. */
-const API_URL = ""; // PASTE YOUR APPS SCRIPT WEB APP URL HERE
+const API_URL = "https://script.google.com/macros/s/AKfycbyMragTjUcuP8aCXVloFOiKZMpoTYUjpbid1e5Vkcez1bhDWkWgToRPvMMQfHWZDTsR/exec"; // PASTE YOUR APPS SCRIPT WEB APP URL HERE
 const KEY = "booked-v1";
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
