@@ -1,5 +1,9 @@
 "use strict";
-/* Booked — simple booking app. Plain JS, data in localStorage. */
+/* Booked — simple booking app. Plain JS.
+   Bookings sync through a Google Sheets backend (Apps Script) when
+   API_URL is set; otherwise everything stays in localStorage.
+   Settings/services always stay local. See README.md. */
+const API_URL = ""; // PASTE YOUR APPS SCRIPT WEB APP URL HERE
 const KEY = "booked-v1";
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
@@ -40,7 +44,63 @@ function load() {
   } catch (e) { /* fall through */ }
   return structuredClone(DEFAULTS);
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+function save() {
+  // With a backend, bookings live in the sheet — only persist
+  // settings/services locally so stale copies can't shadow the sheet.
+  const data = API_URL ? { settings: db.settings, services: db.services, bookings: [] } : db;
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+/* ---------- Google Sheets backend (Apps Script) ---------- */
+// Sheet row -> app booking shape. The sheet splits contact into
+// phone/email; the app uses one "contact" field.
+function fromSheet(r) {
+  return {
+    id: r.code, code: r.code,
+    serviceId: "", serviceName: r.service,
+    duration: Number(r.duration_min) || 30, price: Number(r.price) || 0,
+    date: String(r.date), time: String(r.time).slice(0, 5),
+    name: r.name, contact: r.phone || r.email || "",
+    notes: r.notes || "", status: r.status || "pending",
+    createdAt: r.created_at || ""
+  };
+}
+function toSheet(b) {
+  const isEmail = /@/.test(b.contact);
+  return {
+    code: b.code, created_at: b.createdAt, service: b.serviceName,
+    date: b.date, time: b.time, duration_min: b.duration, price: b.price,
+    name: b.name, phone: isEmail ? "" : b.contact,
+    email: isEmail ? b.contact : "", notes: b.notes, status: b.status,
+    buffer_min: Number(db.settings.bufferMinutes) || 0
+  };
+}
+async function apiFetchBookings() {
+  const res = await fetch(API_URL + "?action=bookings");
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "api error");
+  return data.bookings.map(fromSheet);
+}
+async function apiPost(payload) {
+  // text/plain avoids a CORS preflight, which Apps Script can't answer.
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+// Pull the latest bookings from the sheet into db. Returns true on success.
+async function refreshBookings() {
+  if (!API_URL) return false;
+  try {
+    db.bookings = await apiFetchBookings();
+    return true;
+  } catch (e) {
+    toast("Couldn't reach the booking sheet — showing local data");
+    return false;
+  }
+}
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -152,7 +212,7 @@ function makeCode() {
   while (db.bookings.some(b => b.code === code));
   return code;
 }
-function confirmBooking() {
+async function confirmBooking() {
   const name = $("#fName").value.trim();
   const contact = $("#fContact").value.trim();
   const err = $("#formError");
@@ -161,7 +221,11 @@ function confirmBooking() {
   if (!sel.service || !sel.date || !sel.time) return fail("Pick a service, date and time first.");
   if (!name) return fail("Please enter your name.");
   if (!contact) return fail("Please enter a phone number or email.");
-  db = load(); // re-read in case another tab booked
+  if (API_URL) {
+    await refreshBookings(); // latest from the sheet before checking
+  } else {
+    db = load(); // re-read in case another tab booked
+  }
   if (slotTaken(sel.date, sel.time, sel.service.duration)) {
     renderSlots(); showStep(3);
     return toast("That slot was just taken — pick another time.");
@@ -174,6 +238,23 @@ function confirmBooking() {
     notes: $("#fNotes").value.trim(), status: "pending",
     createdAt: new Date().toISOString()
   };
+  if (API_URL) {
+    try {
+      const res = await apiPost({ action: "create", booking: toSheet(booking) });
+      if (!res.ok) {
+        if (res.error === "slot_taken") {
+          await refreshBookings();
+          renderSlots(); showStep(3);
+          return toast("That slot was just taken — pick another time.");
+        }
+        return fail("Booking failed (" + (res.error || "unknown") + ") — try again.");
+      }
+      booking.code = res.code || booking.code;
+      booking.id = booking.code;
+    } catch (e) {
+      return fail("Couldn't reach the booking sheet — check your connection and try again.");
+    }
+  }
   db.bookings.push(booking); save();
   $("#bookFlow").classList.add("hidden");
   $("#confirmation").classList.remove("hidden");
@@ -201,9 +282,22 @@ function renderBookings() {
         <button class="btn" data-remind="${b.id}">Copy reminder</button>
       </div>
     </div>`).join("") : `<p class="empty">No bookings here yet.</p>`;
-  $$("[data-act]").forEach(btn => btn.onclick = () => {
+  $$("[data-act]").forEach(btn => btn.onclick = async () => {
     const b = db.bookings.find(x => x.id === btn.dataset.id);
-    if (b) { b.status = btn.dataset.act; save(); renderBookings(); toast("Booking " + b.status); }
+    if (!b) return;
+    const prev = b.status;
+    b.status = btn.dataset.act;
+    if (API_URL) {
+      try {
+        const res = await apiPost({ action: "status", code: b.code, status: b.status });
+        if (!res.ok) throw new Error(res.error || "api error");
+      } catch (e) {
+        b.status = prev;
+        renderBookings();
+        return toast("Couldn't update the sheet — try again");
+      }
+    }
+    save(); renderBookings(); toast("Booking " + b.status);
   });
   $$("[data-remind]").forEach(btn => btn.onclick = async () => {
     const b = db.bookings.find(x => x.id === btn.dataset.remind);
@@ -292,9 +386,10 @@ function applyBrand() {
 }
 
 /* ---------- nav & wiring ---------- */
-function showView(name) {
+async function showView(name) {
   $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
   $$(".bottomnav button").forEach(b => b.classList.toggle("on", b.dataset.view === name));
+  if (API_URL && ["book", "bookings", "clients"].includes(name)) await refreshBookings();
   if (name === "bookings") renderBookings();
   if (name === "clients") renderClients();
   if (name === "setup") renderSetup();
@@ -346,3 +441,4 @@ $("#resetBtn").onclick = () => {
 
 applyBrand();
 renderServices();
+if (API_URL) refreshBookings().then(() => renderServices());
