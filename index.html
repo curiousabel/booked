@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Booked — Simple Booking</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark"></span><span id="brandName">Booked</span></div>
+  <div class="tagline" id="brandTagline">Book in under a minute</div>
+</header>
+
+<main id="app">
+  <!-- BOOK -->
+  <section class="view active" id="view-book">
+    <div id="bookFlow">
+      <h1>Book an appointment</h1>
+      <div class="steps"><span class="step on" data-step="1">1 Service</span><span class="step" data-step="2">2 Date</span><span class="step" data-step="3">3 Time</span><span class="step" data-step="4">4 Details</span></div>
+
+      <div class="panel" id="step1">
+        <h2>Pick a service</h2>
+        <div id="serviceList" class="cards"></div>
+      </div>
+
+      <div class="panel hidden" id="step2">
+        <h2>Pick a date</h2>
+        <div class="row between"><button class="btn ghost" id="prevWeek">‹ Prev</button><strong id="weekLabel"></strong><button class="btn ghost" id="nextWeek">Next ›</button></div>
+        <div id="dateList" class="dates"></div>
+        <button class="btn ghost" data-back="1">← Back</button>
+      </div>
+
+      <div class="panel hidden" id="step3">
+        <h2>Pick a time</h2>
+        <p class="muted" id="timeSummary"></p>
+        <div id="slotList" class="slots"></div>
+        <p class="muted hidden" id="noSlots">No times available that day. Try another date.</p>
+        <button class="btn ghost" data-back="2">← Back</button>
+      </div>
+
+      <div class="panel hidden" id="step4">
+        <h2>Your details</h2>
+        <p class="summary" id="detailSummary"></p>
+        <label>Name *<input id="fName" autocomplete="name" placeholder="Your name"></label>
+        <label>Phone or email *<input id="fContact" autocomplete="tel" placeholder="Phone or email"></label>
+        <label>Notes (optional)<textarea id="fNotes" rows="3" placeholder="Anything we should know?"></textarea></label>
+        <p class="error hidden" id="formError"></p>
+        <button class="btn primary big" id="confirmBtn">Confirm booking</button>
+        <button class="btn ghost" data-back="3">← Back</button>
+      </div>
+    </div>
+
+    <div class="panel hidden center" id="confirmation">
+      <div class="check">✓</div>
+      <h2>You're booked</h2>
+      <p class="muted">Show this code when you arrive.</p>
+      <div class="code" id="confCode"></div>
+      <p class="summary" id="confSummary"></p>
+      <button class="btn primary" id="againBtn">Book another</button>
+    </div>
+  </section>
+
+  <!-- BOOKINGS (owner) -->
+  <section class="view" id="view-bookings">
+    <h1>Bookings</h1>
+    <div class="tabs" id="bookingTabs">
+      <button data-filter="today" class="on">Today</button>
+      <button data-filter="upcoming">Upcoming</button>
+      <button data-filter="all">All</button>
+    </div>
+    <input id="bookingSearch" class="search" placeholder="Search name, service, code…">
+    <div id="bookingList"></div>
+  </section>
+
+  <!-- CLIENTS (owner) -->
+  <section class="view" id="view-clients">
+    <h1>Clients</h1>
+    <input id="clientSearch" class="search" placeholder="Search clients…">
+    <div id="clientList"></div>
+  </section>
+
+  <!-- SETUP (owner) -->
+  <section class="view" id="view-setup">
+    <h1>Setup</h1>
+    <div class="panel">
+      <h2>Business</h2>
+      <label>Business name<input id="sBizName"></label>
+      <label>Tagline<input id="sTagline"></label>
+    </div>
+    <div class="panel">
+      <h2>Services</h2>
+      <div id="setupServices"></div>
+      <button class="btn" id="addService">+ Add service</button>
+    </div>
+    <div class="panel">
+      <h2>Hours</h2>
+      <div id="setupDays"></div>
+      <div class="grid2">
+        <label>Slot length (min)<input id="sSlot" type="number" min="5" step="5"></label>
+        <label>Buffer (min)<input id="sBuffer" type="number" min="0" step="5"></label>
+      </div>
+      <label>Days off (YYYY-MM-DD, comma separated)<input id="sDaysOff" placeholder="2026-12-25, 2027-01-01"></label>
+    </div>
+    <button class="btn primary big" id="saveSetup">Save setup</button>
+    <p class="muted center" id="saveMsg"></p>
+    <div class="panel danger">
+      <h2>Data</h2>
+      <p class="muted">Data lives in this browser (localStorage).</p>
+      <button class="btn" id="exportBtn">Export backup (JSON)</button>
+      <label class="btn file">Import backup<input type="file" id="importFile" accept=".json" hidden></label>
+      <button class="btn danger-btn" id="resetBtn">Reset all data</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav">
+  <button data-view="book" class="on"><span>＋</span>Book</button>
+  <button data-view="bookings"><span>▦</span>Bookings</button>
+  <button data-view="clients"><span>◉</span>Clients</button>
+  <button data-view="setup"><span>⚙</span>Setup</button>
+</nav>
+
+<div class="toast hidden" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
