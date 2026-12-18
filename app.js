@@ -5,7 +5,7 @@
    Public clients only see busy slots + public settings. Owner views
    need the owner token (set in Apps Script, entered once here).
    All times are America/Toronto ("Eastern"). See README.md. */
-const API_URL = "https://script.google.com/macros/s/AKfycbyMragTjUcuP8aCXVloFOiKZMpoTYUjpbid1e5Vkcez1bhDWkWgToRPvMMQfHWZDTsR/exec"; // PASTE YOUR APPS SCRIPT WEB APP URL HERE
+const API_URL = "https://script.google.com/macros/s/AKfycbzdQtFDbFgq_WObSs9z4YGPEUF7t0VOetD4zVU29eCSMGPVujKKytUeV6MTMn7AhdLB/exec"; // PASTE YOUR APPS SCRIPT WEB APP URL HERE
 const KEY = "booked-v1";
 const OWNER_TOKEN_KEY = "booked-owner-token";
 const TZ = "America/Toronto";
