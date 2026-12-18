@@ -64,3 +64,23 @@ input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;z-index:30;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 .danger-btn{color:var(--red)} .file{cursor:pointer}
 @media(max-width:560px){h1{font-size:28px}.dates{grid-template-columns:repeat(4,1fr)}.svcrow{grid-template-columns:1fr 70px 70px auto}.dayrow{grid-template-columns:76px 1fr auto 1fr}}
+
+/* P0+P1: a11y, owner mode, loading, manage */
+:root{--gold:#8a6d1f}
+.card .price,.code{color:var(--gold)}
+.btn{min-height:44px}
+.btn.small{min-height:36px;padding:7px 13px;font-size:13px}
+.bottomnav{grid-template-columns:1fr}
+body.owner .bottomnav{grid-template-columns:repeat(4,1fr)}
+.bottomnav button{min-height:48px}
+.tabs button,.slot,.date{min-height:44px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.loading{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#fff;border:1px solid var(--line);color:var(--ink);padding:11px 18px;border-radius:999px;font-weight:700;z-index:31;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.spinner{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast-retry{background:none;border:1px solid #fff;color:#fff;border-radius:999px;padding:3px 12px;font:inherit;font-weight:700;cursor:pointer;margin-left:8px;min-height:32px}
+.center-actions{justify-content:center}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h2:focus{outline:none}

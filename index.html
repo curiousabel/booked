@@ -1,15 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-CA">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Booked — Simple Booking</title>
+<meta name="description" content="Book an appointment in under a minute. Pick a service, date and time — no account needed. Times in Eastern (America/Toronto).">
+<meta name="theme-color" content="#111111">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Booked — Simple Booking">
+<meta property="og:description" content="Book an appointment in under a minute. Pick a service, date and time — no account needed.">
+<meta property="og:site_name" content="Booked">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Booked — Simple Booking">
+<meta name="twitter:description" content="Book an appointment in under a minute. No account needed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='28' y='28' width='44' height='44' fill='%23b8912f' transform='rotate(45 50 50)'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23111111'/%3E%3Crect x='32' y='32' width='36' height='36' fill='%23b8912f' transform='rotate(45 50 50)'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="mark"></span><span id="brandName">Booked</span></div>
-  <div class="tagline" id="brandTagline">Book in under a minute</div>
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span id="brandName">Booked</span></div>
+  <div class="row">
+    <div class="tagline" id="brandTagline">Book in under a minute</div>
+    <button class="btn small" id="ownerBtn" aria-label="Owner mode">Owner</button>
+  </div>
 </header>
 
 <main id="app">
@@ -17,22 +31,23 @@
   <section class="view active" id="view-book">
     <div id="bookFlow">
       <h1>Book an appointment</h1>
-      <div class="steps"><span class="step on" data-step="1">1 Service</span><span class="step" data-step="2">2 Date</span><span class="step" data-step="3">3 Time</span><span class="step" data-step="4">4 Details</span></div>
+      <div class="steps" aria-label="Booking steps"><span class="step on" data-step="1">1 Service</span><span class="step" data-step="2">2 Date</span><span class="step" data-step="3">3 Time</span><span class="step" data-step="4">4 Details</span></div>
 
       <div class="panel" id="step1">
-        <h2>Pick a service</h2>
+        <h2 tabindex="-1">Pick a service</h2>
         <div id="serviceList" class="cards"></div>
+        <p class="muted" id="policyLine"></p>
       </div>
 
       <div class="panel hidden" id="step2">
-        <h2>Pick a date</h2>
+        <h2 tabindex="-1">Pick a date</h2>
         <div class="row between"><button class="btn ghost" id="prevWeek">‹ Prev</button><strong id="weekLabel"></strong><button class="btn ghost" id="nextWeek">Next ›</button></div>
         <div id="dateList" class="dates"></div>
         <button class="btn ghost" data-back="1">← Back</button>
       </div>
 
       <div class="panel hidden" id="step3">
-        <h2>Pick a time</h2>
+        <h2 tabindex="-1">Pick a time</h2>
         <p class="muted" id="timeSummary"></p>
         <div id="slotList" class="slots"></div>
         <p class="muted hidden" id="noSlots">No times available that day. Try another date.</p>
@@ -40,24 +55,57 @@
       </div>
 
       <div class="panel hidden" id="step4">
-        <h2>Your details</h2>
+        <h2 tabindex="-1">Your details</h2>
         <p class="summary" id="detailSummary"></p>
-        <label>Name *<input id="fName" autocomplete="name" placeholder="Your name"></label>
-        <label>Phone or email *<input id="fContact" autocomplete="tel" placeholder="Phone or email"></label>
-        <label>Notes (optional)<textarea id="fNotes" rows="3" placeholder="Anything we should know?"></textarea></label>
-        <p class="error hidden" id="formError"></p>
+        <label for="fName">Name *</label>
+        <input id="fName" autocomplete="name" placeholder="Your name" maxlength="80">
+        <label for="fContact">Phone or email *</label>
+        <input id="fContact" autocomplete="email" placeholder="Phone or email" maxlength="120">
+        <label for="fNotes">Notes (optional)</label>
+        <textarea id="fNotes" rows="3" placeholder="Anything we should know?" maxlength="500"></textarea>
+        <input id="fWebsite" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Website">
+        <p class="error hidden" id="formError" role="alert"></p>
         <button class="btn primary big" id="confirmBtn">Confirm booking</button>
         <button class="btn ghost" data-back="3">← Back</button>
       </div>
     </div>
 
     <div class="panel hidden center" id="confirmation">
-      <div class="check">✓</div>
-      <h2>You're booked</h2>
+      <div class="check" aria-hidden="true">✓</div>
+      <h2 tabindex="-1">You're booked</h2>
       <p class="muted">Show this code when you arrive.</p>
       <div class="code" id="confCode"></div>
       <p class="summary" id="confSummary"></p>
+      <div class="actions center-actions">
+        <a class="btn" id="calGoogle" target="_blank" rel="noopener">Add to Google Calendar</a>
+        <button class="btn" id="calIcs">Download .ics</button>
+      </div>
       <button class="btn primary" id="againBtn">Book another</button>
+    </div>
+
+    <p class="center"><button class="btn ghost" id="manageToggle">Manage / cancel a booking</button></p>
+    <div class="panel hidden" id="managePanel">
+      <h2 tabindex="-1">Manage your booking</h2>
+      <label for="mCode">Booking code</label>
+      <input id="mCode" placeholder="BK-XXXXXX" autocomplete="off">
+      <label for="mContact">Phone or email you booked with</label>
+      <input id="mContact" placeholder="Phone or email" autocomplete="email">
+      <p class="error hidden" id="manageError" role="alert"></p>
+      <button class="btn primary big" id="manageLookupBtn">Find my booking</button>
+      <div class="hidden" id="manageResult">
+        <p class="summary" id="manageSummary"></p>
+        <div class="actions" id="manageActions">
+          <button class="btn" id="manageReschedBtn">Reschedule</button>
+          <button class="btn danger-btn" id="manageCancelBtn">Cancel booking</button>
+        </div>
+        <div class="hidden" id="rescheduleBox">
+          <label for="rDate">New date</label>
+          <input type="date" id="rDate">
+          <input type="hidden" id="rTime">
+          <div id="rSlots" class="slots"></div>
+          <button class="btn primary big" id="manageReschedConfirm">Confirm new time</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -69,6 +117,7 @@
       <button data-filter="upcoming">Upcoming</button>
       <button data-filter="all">All</button>
     </div>
+    <label class="sr-only" for="bookingSearch">Search bookings</label>
     <input id="bookingSearch" class="search" placeholder="Search name, service, code…">
     <div id="bookingList"></div>
   </section>
@@ -76,6 +125,7 @@
   <!-- CLIENTS (owner) -->
   <section class="view" id="view-clients">
     <h1>Clients</h1>
+    <label class="sr-only" for="clientSearch">Search clients</label>
     <input id="clientSearch" class="search" placeholder="Search clients…">
     <div id="clientList"></div>
   </section>
@@ -85,8 +135,12 @@
     <h1>Setup</h1>
     <div class="panel">
       <h2>Business</h2>
-      <label>Business name<input id="sBizName"></label>
-      <label>Tagline<input id="sTagline"></label>
+      <label for="sBizName">Business name</label><input id="sBizName">
+      <label for="sTagline">Tagline</label><input id="sTagline">
+      <label for="sOwnerEmail">Owner email (booking alerts, never shown to clients)</label>
+      <input id="sOwnerEmail" type="email" placeholder="you@example.com">
+      <label for="sCalendarId">Google Calendar ID (blank = your main calendar)</label>
+      <input id="sCalendarId" placeholder="Optional">
     </div>
     <div class="panel">
       <h2>Services</h2>
@@ -94,34 +148,56 @@
       <button class="btn" id="addService">+ Add service</button>
     </div>
     <div class="panel">
-      <h2>Hours</h2>
+      <h2>Hours (Eastern)</h2>
       <div id="setupDays"></div>
       <div class="grid2">
-        <label>Slot length (min)<input id="sSlot" type="number" min="5" step="5"></label>
-        <label>Buffer (min)<input id="sBuffer" type="number" min="0" step="5"></label>
+        <label for="sSlot">Slot length (min)</label>
+        <input id="sSlot" type="number" min="5" step="5">
+        <label for="sBuffer">Buffer (min)</label>
+        <input id="sBuffer" type="number" min="0" step="5">
       </div>
-      <label>Days off (YYYY-MM-DD, comma separated)<input id="sDaysOff" placeholder="2026-12-25, 2027-01-01"></label>
+      <label for="sDaysOff">Days off (YYYY-MM-DD, comma separated)</label>
+      <input id="sDaysOff" placeholder="2026-12-25, 2027-01-01">
+    </div>
+    <div class="panel">
+      <h2>Booking policy</h2>
+      <div class="grid2">
+        <label for="sLead">Min lead time (hours)</label>
+        <input id="sLead" type="number" min="0" step="1">
+        <label for="sWindow">Book up to (days ahead)</label>
+        <input id="sWindow" type="number" min="1" step="1">
+        <label for="sCutoff">Cancel/reschedule cutoff (hours)</label>
+        <input id="sCutoff" type="number" min="0" step="1">
+      </div>
+      <label style="font-weight:400"><input type="checkbox" id="sAutoConfirm" style="width:auto">
+        Auto-confirm bookings (off = you confirm each one)</label>
+      <label for="sPolicy">Policy text shown to clients</label>
+      <textarea id="sPolicy" rows="2" maxlength="500"></textarea>
     </div>
     <button class="btn primary big" id="saveSetup">Save setup</button>
-    <p class="muted center" id="saveMsg"></p>
+    <p class="muted center" id="saveMsg" aria-live="polite"></p>
     <div class="panel danger">
       <h2>Data</h2>
-      <p class="muted">Data lives in this browser (localStorage).</p>
+      <p class="muted">Bookings live in your Google Sheet. Export pulls the full sheet data. A weekly backup copy is made by the Apps Script trigger (see README).</p>
       <button class="btn" id="exportBtn">Export backup (JSON)</button>
-      <label class="btn file">Import backup<input type="file" id="importFile" accept=".json" hidden></label>
-      <button class="btn danger-btn" id="resetBtn">Reset all data</button>
+      <label class="btn file">Import setup<input type="file" id="importFile" accept=".json" hidden></label>
+      <button class="btn danger-btn" id="resetBtn">Reset this browser</button>
+      <button class="btn" id="lockBtn">Lock owner mode</button>
     </div>
   </section>
 </main>
 
-<nav class="bottomnav">
-  <button data-view="book" class="on"><span>＋</span>Book</button>
-  <button data-view="bookings"><span>▦</span>Bookings</button>
-  <button data-view="clients"><span>◉</span>Clients</button>
-  <button data-view="setup"><span>⚙</span>Setup</button>
+<nav class="bottomnav" aria-label="Main">
+  <button data-view="book" class="on"><span aria-hidden="true">＋</span>Book</button>
+  <button data-view="bookings" class="owner-nav hidden"><span aria-hidden="true">▦</span>Bookings</button>
+  <button data-view="clients" class="owner-nav hidden"><span aria-hidden="true">◉</span>Clients</button>
+  <button data-view="setup" class="owner-nav hidden"><span aria-hidden="true">⚙</span>Setup</button>
 </nav>
 
-<div class="toast hidden" id="toast"></div>
+<div class="loading hidden" id="loading" role="status" aria-live="polite">
+  <span class="spinner" aria-hidden="true"></span><span id="loadingText">Loading…</span>
+</div>
+<div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
 </html>
